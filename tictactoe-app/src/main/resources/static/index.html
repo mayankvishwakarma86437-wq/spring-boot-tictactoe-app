@@ -42,7 +42,8 @@
     <div id="status">Your turn (X)</div>
     <div class="grid" id="grid"></div>
     <button class="reset-btn" onclick="resetGame()">Restart Game</button>
-    <script>
+        <script>
+        const gameId = Math.random().toString(36).substring(2, 12);
         let currentMode = "EASY", lastAi = "EASY", celebrated = false;
         const xSVG = `<svg class="piece-svg" viewBox="0 0 100 100"><g transform="rotate(45 50 50)"><rect x="40" y="6" width="20" height="88" rx="4" fill="#fbcb50" stroke="#59636e" stroke-width="4.5"/><rect x="6" y="40" width="88" height="20" rx="4" fill="#fbcb50" stroke="#59636e" stroke-width="4.5"/><rect x="42.5" y="10" width="15" height="80" rx="2" fill="#fbcb50"/><rect x="10" y="42.5" width="80" height="15" rx="2" fill="#fbcb50"/><path d="M53 10 H57 V90 H53 Z" fill="#f3b237"/><path d="M10 53 H90 V57 H10 Z" fill="#f3b237"/></g></svg>`;
         const oSVG = `<svg class="piece-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="#52bce8" stroke="#59636e" stroke-width="4.5"/><path d="M 66 15 A 39 39 0 0 1 66 85 A 32 39 0 0 0 66 15 Z" fill="#3da4d1"/><circle cx="50" cy="50" r="20" fill="#f6f7ec" stroke="#59636e" stroke-width="4.5"/></svg>`;
@@ -87,14 +88,15 @@
                     const btn = document.createElement("button"); btn.className = "cell";
                     if (data.board[r][c] === 'X') btn.innerHTML = xSVG;
                     else if (data.board[r][c] === 'O') btn.innerHTML = oSVG;
-                    btn.onclick = () => fetch(`/api/game/move?row=${r}&col=${c}`, { method: 'POST' }).then(res => res.json()).then(render);
+                    btn.onclick = () => fetch(`/api/game/move?gameId=${gameId}&row=${r}&col=${c}`, { method: 'POST' }).then(res => res.json()).then(render);
                     grid.appendChild(btn);
                 }
             }
         }
-        function resetGame() { celebrated = false; fetch(`/api/game/reset?mode=${currentMode}`, { method: 'POST' }).then(res => res.json()).then(render); }
+        function resetGame() { celebrated = false; fetch(`/api/game/reset?gameId=${gameId}&mode=${currentMode}`, { method: 'POST' }).then(res => res.json()).then(render); }
         function setMode(m) { currentMode = m; resetGame(); }
-        fetch('/api/game/state').then(res => res.json()).then(render);
+        fetch(`/api/game/state?gameId=${gameId}`).then(res => res.json()).then(render);
     </script>
+    
 </body>
 </html>
