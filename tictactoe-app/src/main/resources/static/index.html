@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f6f7ec; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; color: #4a5562; overflow: hidden; }
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+        h2 { font-size: 1.8rem; margin-bottom: 14px; }
+        .mode-bar { display: flex; gap: 8px; margin-bottom: 8px; background: #e8eadc; padding: 5px; border-radius: 10px; }
+        .mode-btn { padding: 8px 18px; font-size: 0.92rem; font-weight: 700; border: none; border-radius: 7px; cursor: pointer; background: transparent; color: #59636e; }
+        .mode-btn.active { background: #59636e; color: #f6f7ec; }
+        .difficulty-list { display: flex; gap: 6px; margin-bottom: 16px; background: #eef0e4; border: 1.5px solid #d5d8c8; padding: 4px 8px; border-radius: 8px; }
+        .difficulty-list.hidden { display: none; }
+        .diff-btn { padding: 5px 12px; font-size: 0.8rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; background: transparent; color: #59636e; }
+        .diff-btn.active { background: #fbcb50; color: #4a5562; }
+        #status { font-size: 1.15rem; font-weight: 700; margin: 6px 0 24px; min-height: 28px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 110px); grid-template-rows: repeat(3, 110px); margin-bottom: 28px; }
+        .cell { width: 110px; height: 110px; background: transparent; border: none; border-right: 4px solid #59636e; border-bottom: 4px solid #59636e; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .cell:hover { background-color: rgba(89, 99, 110, 0.06); }
+        .cell:nth-child(3n) { border-right: none; }
+        .cell:nth-child(n+7) { border-bottom: none; }
+        .piece-svg { width: 78px; height: 78px; }
+        .reset-btn { padding: 12px 28px; font-size: 1rem; font-weight: 700; background: #59636e; color: #f6f7ec; border: none; border-radius: 10px; cursor: pointer; }
+        .reset-btn:hover { background: #434b54; }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+    <h2>Tic-Tac-Toe</h2>
+    <div class="mode-bar">
+        <button class="mode-btn active" id="btn-ai" onclick="setMode(lastAi)">vs Computer</button>
+        <button class="mode-btn" id="btn-2p" onclick="setMode('2P')">2 Players</button>
+    </div>
+    <div class="difficulty-list" id="difficulty-list">
+        <button class="diff-btn active" id="diff-EASY" onclick="setMode('EASY')">Easy</button>
+        <button class="diff-btn" id="diff-INTERMEDIATE" onclick="setMode('INTERMEDIATE')">Intermediate</button>
+        <button class="diff-btn" id="diff-HARD" onclick="setMode('HARD')">Hard</button>
+    </div>
+    <div id="status">Your turn (X)</div>
+    <div class="grid" id="grid"></div>
+    <button class="reset-btn" onclick="resetGame()">Restart Game</button>
+    <script>
+        let currentMode = "EASY", lastAi = "EASY", celebrated = false;
+        const xSVG = `<svg class="piece-svg" viewBox="0 0 100 100"><g transform="rotate(45 50 50)"><rect x="40" y="6" width="20" height="88" rx="4" fill="#fbcb50" stroke="#59636e" stroke-width="4.5"/><rect x="6" y="40" width="88" height="20" rx="4" fill="#fbcb50" stroke="#59636e" stroke-width="4.5"/><rect x="42.5" y="10" width="15" height="80" rx="2" fill="#fbcb50"/><rect x="10" y="42.5" width="80" height="15" rx="2" fill="#fbcb50"/><path d="M53 10 H57 V90 H53 Z" fill="#f3b237"/><path d="M10 53 H90 V57 H10 Z" fill="#f3b237"/></g></svg>`;
+        const oSVG = `<svg class="piece-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="#52bce8" stroke="#59636e" stroke-width="4.5"/><path d="M 66 15 A 39 39 0 0 1 66 85 A 32 39 0 0 0 66 15 Z" fill="#3da4d1"/><circle cx="50" cy="50" r="20" fill="#f6f7ec" stroke="#59636e" stroke-width="4.5"/></svg>`;
+
+        function launchPinkConfetti() {
+            const c = document.getElementById("confetti-canvas"), ctx = c.getContext("2d");
+            c.width = window.innerWidth; c.height = window.innerHeight;
+            const pinks = ["#ff69b4", "#ff1493", "#ffb6c1", "#f472b6", "#ec4899"];
+            const ps = Array.from({length: 45}, () => ({
+                x: c.width / 2, y: c.height / 2 - 40, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 1.2) * 9,
+                s: Math.random() * 7 + 4, col: pinks[Math.floor(Math.random() * 5)], a: Math.random() * 360, sp: (Math.random() - 0.5) * 12, op: 1
+            }));
+            (function anim() {
+                ctx.clearRect(0, 0, c.width, c.height);
+                let live = false;
+                for (const p of ps) {
+                    if (p.op <= 0) continue;
+                    live = true; p.x += p.vx; p.y += p.vy; p.vy += 0.28; p.a += p.sp; p.op -= 0.015;
+                    ctx.save(); ctx.globalAlpha = Math.max(0, p.op); ctx.translate(p.x, p.y);
+                    ctx.rotate(p.a * Math.PI / 180); ctx.fillStyle = p.col; ctx.fillRect(-p.s/2, -p.s/2, p.s, p.s * 0.6); ctx.restore();
+                }
+                live ? requestAnimationFrame(anim) : ctx.clearRect(0, 0, c.width, c.height);
+            })();
+        }
+
+        function render(data) {
+            currentMode = data.mode;
+            const is2P = currentMode === "2P";
+            document.getElementById("btn-ai").classList.toggle("active", !is2P);
+            document.getElementById("btn-2p").classList.toggle("active", is2P);
+            document.getElementById("difficulty-list").classList.toggle("hidden", is2P);
+            if (!is2P) {
+                lastAi = currentMode;
+                ["EASY", "INTERMEDIATE", "HARD"].forEach(d => document.getElementById("diff-" + d).classList.toggle("active", currentMode === d));
+            }
+            document.getElementById("status").innerText = data.status;
+            if (data.gameOver && data.status.toLowerCase().includes("win") && !celebrated) { launchPinkConfetti(); celebrated = true; }
+            if (!data.gameOver) celebrated = false;
+            const grid = document.getElementById("grid"); grid.innerHTML = "";
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    const btn = document.createElement("button"); btn.className = "cell";
+                    if (data.board[r][c] === 'X') btn.innerHTML = xSVG;
+                    else if (data.board[r][c] === 'O') btn.innerHTML = oSVG;
+                    btn.onclick = () => fetch(`/api/game/move?row=${r}&col=${c}`, { method: 'POST' }).then(res => res.json()).then(render);
+                    grid.appendChild(btn);
+                }
+            }
+        }
+        function resetGame() { celebrated = false; fetch(`/api/game/reset?mode=${currentMode}`, { method: 'POST' }).then(res => res.json()).then(render); }
+        function setMode(m) { currentMode = m; resetGame(); }
+        fetch('/api/game/state').then(res => res.json()).then(render);
+    </script>
+</body>
+</html>
